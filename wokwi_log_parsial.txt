@@ -1,0 +1,15 @@
+# PARTIAL LOG: 12 complete records transcribed from original Wokwi screenshots.
+# Not the original full serial export; missing samples are intentionally omitted.
+# Sources: screenshots 2026-12-12 222742, 222402, 222923, 223745.
+t_s:50	h1_m:0.13842	h2_m:0.08759	qin_Lmin:5.9971	alpha:0.965492	beta:0.945842	class:0
+t_s:51	h1_m:0.13372	h2_m:0.08602	qin_Lmin:6.0411	alpha:1.010830	beta:1.022912	class:0
+t_s:52	h1_m:0.13451	h2_m:0.08524	qin_Lmin:6.0411	alpha:1.016928	beta:1.037463	class:0
+t_s:75	h1_m:0.15015	h2_m:0.08837	qin_Lmin:7.6979	alpha:1.019412	beta:1.036767	class:0
+t_s:76	h1_m:0.15171	h2_m:0.09071	qin_Lmin:7.7713	alpha:1.006026	beta:0.994263	class:0
+t_s:77	h1_m:0.15015	h2_m:0.08993	qin_Lmin:7.7566	alpha:1.011943	beta:1.034481	class:0
+t_s:144	h1_m:0.22053	h2_m:0.11652	qin_Lmin:7.7859	alpha:0.670666	beta:0.665067	class:3
+t_s:145	h1_m:0.22522	h2_m:0.11652	qin_Lmin:7.7713	alpha:0.665581	beta:0.684349	class:3
+t_s:146	h1_m:0.22522	h2_m:0.11808	qin_Lmin:7.8006	alpha:0.640956	beta:0.638564	class:3
+t_s:162	h1_m:0.25024	h2_m:0.12356	qin_Lmin:7.7859	alpha:0.609125	beta:0.645791	class:3
+t_s:163	h1_m:0.25259	h2_m:0.12903	qin_Lmin:7.7859	alpha:0.579617	beta:0.597519	class:3
+t_s:164	h1_m:0.25494	h2_m:0.12590	qin_Lmin:7.8299	alpha:0.567553	beta:0.591656	class:3
