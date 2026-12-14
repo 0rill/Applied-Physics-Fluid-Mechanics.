@@ -1,0 +1,9 @@
+metric,alpha,beta,count,total,source
+MAE,2.71061934e-07,2.6529003e-07,,,evidence/validation_terminal.png
+RMSE,3.15569301e-07,3.19462975e-07,,,evidence/validation_terminal.png
+maximum_absolute_error,7.598e-07,9.019e-07,,,evidence/validation_terminal.png
+captured_samples,,,361,361,evidence/validation_terminal.png
+valid_reference_coverage,,,331,331,evidence/validation_terminal.png
+valid_numerical_pairs,,,331,331,evidence/validation_terminal.png
+validity_mismatches,,,0,,evidence/validation_terminal.png
+class_agreement_including_warmup,,,361,361,evidence/validation_terminal.png
