@@ -1,0 +1,179 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{amsmath,amssymb,graphicx,booktabs,url}
+\usepackage[T1]{fontenc}
+\newcommand{\plotfig}[1]{\includegraphics[width=0.93\columnwidth]{figures/#1_gnuplot.pdf}}
+\title{Diagnosis Penyumbatan Ganda pada Sistem Dua Tangki Terhubung Menggunakan Estimator Neraca Massa Integral dan Instrumentasi Virtual Arduino}
+\author{\IEEEauthorblockN{Ari Sholehuddin (NRP 2042261093)\quad Mohammad Razvan (NRP 2042261123)}
+\IEEEauthorblockA{Departemen Teknik Instrumentasi\\Institut Teknologi Sepuluh Nopember, Surabaya, Indonesia\\Dosen Pengampu: Ahmad Radhy, S.Si., M.Si.}}
+\begin{document}
+\maketitle
+\begin{abstract}
+Penyumbatan pada sistem fluida terhubung menyebabkan perubahan debit dan akumulasi volume yang sulit dibedakan dari perubahan masukan. Penelitian simulasi ini mengembangkan estimator berbasis neraca massa integral untuk mengidentifikasi penurunan konduktansi hidraulik pada saluran antartangki dan saluran keluar secara simultan. Model nonlinear diselesaikan menggunakan Runge--Kutta orde 4(5). Dua level dan satu debit masukan disimulasikan sebagai sinyal analog dengan noise serta kuantisasi 10-bit. Empat kondisi, yaitu normal, penyumbatan antartangki, penyumbatan keluaran, dan penyumbatan ganda, dievaluasi dengan 50 realisasi noise per kondisi. Pada jendela 30 s, akurasi klasifikasi pascatransien pada kondisi yang diuji mencapai 100\%, dengan median keterlambatan deteksi 15--16 s. Pada gangguan ganda, RMSE rasio konduktansi turun dari 0,3423 dan 0,5810 menjadi 0,0115 dan 0,0195 dibanding estimator satu detik. Implementasi Arduino Uno pada Wokwi diverifikasi melalui replay 361 sampel; 331 pasangan estimasi valid memberikan RMSE lintas implementasi sebesar $3,156\times10^{-7}$ dan $3,195\times10^{-7}$, dengan kesesuaian seluruh label 100\% termasuk inisialisasi. Visualisasi menggunakan GNUplot dan Serial Plotter Wokwi. Hasil mendukung konsistensi algoritma pada data virtual, bukan akurasi pengukuran fisik.
+\end{abstract}
+\begin{IEEEkeywords}
+mekanika fluida, Bernoulli, tangki terhubung, neraca massa, penyumbatan, Arduino, instrumentasi.
+\end{IEEEkeywords}
+\section{Pendahuluan}
+Sistem tangki terhubung merupakan representasi proses penyimpanan dan distribusi air pada instalasi pengolahan fluida. Dinamika ketinggian kedua tangki saling memengaruhi melalui beda tekanan hidrostatik. Penurunan konduktansi akibat endapan, restriksi, atau perubahan kondisi saluran mengubah respons level dan debit. Jika debit masuk juga berubah, pemantauan level dengan satu ambang tetap tidak dapat langsung menunjukkan lokasi gangguan.
+
+Model pengukuran dan kendali level nonlinear telah dibahas dalam kajian sistem tangki oleh Olejnik dan Awrejcewicz \cite{review}. Diagnosis gangguan pada fasilitas tangki eksperimental juga dikembangkan oleh Workneh dan Raptis \cite{benchmark}. Rammal \textit{et al.} \cite{flat} mengembangkan diagnosis berdasarkan differential flatness pada tiga tangki. Penelitian tersebut menunjukkan bahwa diagnosis berbasis model merupakan bidang yang sudah berkembang; karena itu, penelitian ini tidak mengklaim penemuan prinsip neraca massa atau diagnosis tangki yang pertama.
+
+Kontribusi rancangan ini adalah formulasi dua rasio konduktansi melalui integrasi neraca tangki pertama dan neraca volume total, evaluasi dampak panjang jendela terhadap noise, serta implementasi estimator yang sama pada Python dan firmware Arduino Uno, serta verifikasi replay di Wokwi. Pertanyaan penelitian: (1) bagaimana perubahan debit memengaruhi respons level; (2) dapatkah kedua restriksi dibedakan menggunakan tiga sinyal; (3) bagaimana kompromi akurasi dan waktu respons akibat panjang jendela? Hipotesis: integrasi berjendela mengurangi pengaruh noise terhadap estimasi dibanding beda hingga satu sampel, dengan konsekuensi keterlambatan saat gangguan berubah.
+\section{Metodologi}
+\subsection{Konfigurasi dan asumsi fisik}
+Dua tangki terbuka berpenampang tetap terhubung pada elevasi dasar yang sama. Masukan $Q_i$ diberikan pada tangki 1, sementara aliran $Q_o$ keluar dari dasar tangki 2 menuju referensi tekanan atmosfer. Air dianggap inkompresibel, densitas $\rho=997$ kg/m$^3$, percepatan gravitasi $g=9,81$ m/s$^2$, tanpa evaporasi, kebocoran tambahan atau dinamika pompa. Model orifis kuasi-tunak digunakan; gelombang tekanan, inersia saluran, dan perubahan koefisien terhadap Reynolds tidak dimodelkan.
+\begin{figure}[!t]
+\centering
+\setlength{\unitlength}{1mm}
+\begin{picture}(82,39)
+\put(1,30){\makebox(16,5){$Q_i$}}
+\put(10,30){\vector(1,0){12}}
+\put(22,30){\vector(0,-1){5}}
+\put(15,6){\line(0,1){22}}\put(15,6){\line(1,0){22}}\put(37,6){\line(0,1){22}}
+\put(15,22){\line(1,0){22}}\put(22,15){\makebox(9,4){$h_1$}}
+\put(37,9){\vector(1,0){13}}\put(38,11){\makebox(11,4){$Q_{12}$}}
+\put(50,6){\line(0,1){22}}\put(50,6){\line(1,0){22}}\put(72,6){\line(0,1){22}}
+\put(50,17){\line(1,0){22}}\put(56,10){\makebox(10,4){$h_2$}}
+\put(72,9){\vector(1,0){9}}\put(72,12){\makebox(9,4){$Q_o$}}
+\put(16,1){\makebox(20,4){Tangki 1}}\put(51,1){\makebox(20,4){Tangki 2}}
+\put(24,28){\makebox(9,4){LT1}}\put(58,28){\makebox(9,4){LT2}}\put(1,35){\makebox(15,3){FT1}}
+\end{picture}
+\caption{Skema proses ideal: LT1 dan LT2 mengukur level, FT1 mengukur debit masuk. Tidak ada aktuator yang dikendalikan oleh estimator.}
+\end{figure}
+\subsection{Persamaan mekanika fluida}
+Bernoulli antara permukaan dan saluran, dengan faktor debit efektif $C_d$, menghasilkan kecepatan ideal $v=\sqrt{2g\Delta h}$. Dari $Q=C_da v$ diperoleh
+\begin{align}
+Q_{12}&=\alpha K_1\operatorname{sgn}(h_1-h_2)\sqrt{|h_1-h_2|},\\
+Q_o&=\beta K_2\sqrt{h_2},\\
+K_j&=C_{d,j}a_j\sqrt{2g}.
+\end{align}
+Rasio konduktansi $\alpha,\beta=1$ menandakan kondisi nominal; nilai 0,60 merepresentasikan penurunan konduktansi efektif 40\%, bukan pengukuran persentase penutupan geometris katup. Satuan $K_j$ adalah m$^{5/2}$/s sehingga hasil perkalian dengan akar level menjadi m$^3$/s. Tanda aliran memungkinkan arah balik jika $h_2>h_1$. Neraca volume menghasilkan
+\begin{align}
+A_1\dot h_1 &=Q_i-Q_{12},\\
+A_2\dot h_2 &=Q_{12}-Q_o,\\
+A_1\dot h_1+A_2\dot h_2&=Q_i-Q_o.
+\end{align}
+Persamaan terakhir mengeliminasi aliran internal. Untuk keadaan tunak dengan $Q_i>0$, berlaku
+\begin{equation}
+h_2^*=\left(\frac{Q_i}{\beta K_2}\right)^2,\quad h_1^*=h_2^*+\left(\frac{Q_i}{\alpha K_1}\right)^2.
+\end{equation}
+Pada $Q_i=10^{-4}$ m$^3$/s dan kondisi nominal, $h_2^*=0,0865$ m dan $h_1^*=0,1359$ m. Penurunan salah satu konduktansi meningkatkan head yang dibutuhkan untuk debit tunak yang sama. Tekanan relatif pada dasar tangki mengikuti $p_j=\rho gh_j$.
+\begin{table}[!t]\caption{Parameter simulasi (asumsi desain)}\centering
+\begin{tabular}{lll}\toprule Parameter&Nilai&Satuan\\\midrule
+$A_1,A_2$&0,025; 0,030&m$^2$\\
+$K_1,K_2$&$(4,50;3,40)\times10^{-4}$&m$^{5/2}$/s\\
+$Q_i$&6; 7,8; 5,4&L/min\\
+Rentang level&0--0,8&m\\
+Rentang debit&0--15&L/min\\
+Resolusi ADC&10&bit\\
+$\sigma_h,\sigma_Q$&1,5; 0,06&mm; L/min\\
+$T_s$, durasi&1; 360&s\\\bottomrule\end{tabular}\end{table}
+\subsection{Estimator integral dan keteramatan}
+Didefinisikan $f_1=K_1\operatorname{sgn}(h_1-h_2)\sqrt{|h_1-h_2|}$ dan $f_2=K_2\sqrt{h_2}$. Pada jendela $[t-W,t]$ dan parameter konstan, integrasi memberikan
+\begin{align}
+\widehat\alpha&=\frac{\int Q_i\,dt-A_1\Delta h_1}{\int f_1\,dt},\\
+\widehat\beta&=\frac{\int Q_i\,dt-A_1\Delta h_1-A_2\Delta h_2}{\int f_2\,dt}.
+\end{align}
+Secara ideal, masing-masing parameter teridentifikasi bila penyebutnya tidak nol. Pada implementasi, estimasi ditandai tidak valid jika $|\int f_1dt|$ atau $\int f_2dt$ tidak melebihi $W\times10^{-5}$ m$^3$ (untuk $W$ dalam detik). Integrasi debit menggunakan persegi panjang kiri (masukan zero-order hold), sedangkan $f_1,f_2$ menggunakan trapezoid. Estimator $W=1$ s menjadi pembanding beda hingga. Jendela 10, 30, dan 60 s dievaluasi. Ketika gangguan berubah dalam jendela, estimasi merupakan rata-rata berbobot, bukan nilai instan. Kode klasifikasi adalah $c=\mathbf{1}(\hat\alpha<0,8)+2\mathbf{1}(\hat\beta<0,8)$, dengan kode 0 normal, 1 antartangki, 2 keluaran, 3 ganda, dan $-1$ tidak valid. Ambang 0,8 dipilih sebagai titik tengah nilai nominal dan gangguan simulasi, bukan ambang yang sudah dikalibrasi secara industri.
+\subsection{Model sensor dan rancangan Arduino}
+Sinyal sensor ideal dipetakan ke ADC 10-bit dengan $n=\mathrm{round}[1023\,\mathrm{clip}((x+\epsilon)/x_{FS},0,1)]$ dan $\hat x=n x_{FS}/1023$. Noise Gaussian independen memiliki simpangan baku sesuai Tabel I. Resolusi level adalah 0,782 mm dan debit 0,0147 L/min per hitungan. Arduino Uno memiliki fungsi pembacaan analog \cite{arduino}. Rancangan menggunakan tiga potensiometer virtual Wokwi \cite{wokwi} sebagai pengganti sinyal sensor. Sensor fisik yang relevan adalah dua transmitter level hidrostatik dan satu flow transmitter dengan keluaran kompatibel ADC setelah pengondisian; belum ada kalibrasi atau pemilihan model komersial.
+\begin{table}[!t]\caption{Pemetaan instrumentasi virtual}\centering
+\begin{tabular}{lll}\toprule Pin&Masukan/keluaran&Fungsi\\\midrule
+A0&Potensiometer 1&Level $h_1$\\
+A1&Potensiometer 2&Level $h_2$\\
+A2&Potensiometer 3&Debit $Q_i$\\
+D13&LED internal&Indikasi kelas gangguan\\
+USB&Serial 115200&Level, debit, rasio, kelas\\\bottomrule\end{tabular}\end{table}
+Firmware memuat buffer melingkar 31 sampel (372 byte untuk tiga larik float) dan dataset replay di flash. Mode manual membaca tiga ADC; mode replay memasukkan kode ADC dari Python. Keduanya menjalankan fungsi estimator yang sama. Mode manual tidak menjalankan dinamika tangki; operator harus memberikan sinyal yang konsisten dengan model. Pada pengujian yang dilaporkan, mode \texttt{REPLAY=true} digunakan sehingga kode ADC sintetis dibaca dari flash; posisi potensiometer tidak menentukan data replay. Rangkaian virtual mendokumentasikan konfigurasi input untuk mode manual, bukan pengukuran hidraulik secara langsung. Alur pengukuran: sinyal virtual $\rightarrow$ kode ADC $\rightarrow$ penskalaan $\rightarrow$ buffer $\rightarrow$ estimasi $\rightarrow$ indikator dan serial.
+\subsection{Skenario, validasi dan metrik}
+Python memakai SciPy \texttt{solve\_ivp} RK45 \cite{scipy} dengan toleransi relatif $10^{-9}$ dan absolut $10^{-11}$, langkah maksimum 0,5 s. Integrasi dipisahkan tepat pada diskontinuitas $t=60,120,210$ s. Debit berubah 6 menjadi 7,8 L/min pada 60 s dan menjadi 5,4 L/min pada 210 s. Gangguan diterapkan pada 120 s; empat skenario memakai pasangan $(\alpha,\beta)=(1,1),(0,6;1),(1;0,6),(0,6;0,6)$, dengan koma desimal pada penulisan Indonesia. Kondisi awal tunak nominal. Masing-masing skenario dievaluasi dengan 50 realisasi noise (seed 20261212 untuk Monte Carlo). RMSE dihitung per realisasi pada $t=180$--360 s lalu dirata-ratakan. Akurasi merupakan proporsi kelas benar pada 181 sampel tersebut; alarm palsu dihitung pada 30--119 s untuk jendela 30 s. Delay adalah waktu sejak 120 s sampai awal lima klasifikasi benar berturut-turut. Verifikasi konservasi memakai integrasi volume masuk dan keluar sebagai dua state tambahan. Visualisasi data CSV dilakukan dengan GNUplot \cite{gnuplot} menggunakan terminal \texttt{pdfcairo}. Keempat PDF yang dihasilkan pada komputer penulis digunakan langsung sebagai gambar vektor.  Wokwi dijalankan dalam mode tampilan serial teks dan grafik dengan input replay yang sama. Untuk validasi lintas implementasi, log serial dibandingkan pada indeks waktu yang sama dengan \texttt{replay\_adc.csv}. MAE dan RMSE dihitung hanya pada pasangan numerik valid, dengan $d_i=\hat x_{\mathrm{Wokwi},i}-\hat x_{\mathrm{Python},i}$:
+\begin{align}
+\mathrm{MAE}&=N^{-1}\sum_{i=1}^{N}|d_i|,\\
+\mathrm{RMSE}&=\sqrt{N^{-1}\sum_{i=1}^{N}d_i^2},\\
+E_{\max}&=\max_i|d_i|.
+\end{align}
+Kesesuaian label dihitung pada semua indeks yang tercatat termasuk status inisialisasi $-1$. Metrik ini mengukur konsistensi algoritma, berbeda dengan RMSE terhadap rasio konduktansi sebenarnya pada evaluasi Monte Carlo.
+\section{Hasil dan Pembahasan}
+\subsection{Dinamika level dan debit}
+\begin{figure}[!t]\centering\plotfig{levels}\caption{Respons level dan data ADC pada penyumbatan ganda; garis vertikal menandai gangguan pada 120 s.}\end{figure}
+\begin{figure}[!t]\centering\plotfig{flows}\caption{Debit masukan, antartangki, dan keluaran pada penyumbatan ganda.}\end{figure}
+Level tidak melonjak pada saat restriksi karena volume tersimpan kontinu. Debit antartangki dan keluaran dapat berubah seketika pada model orifis kuasi-tunak. Pada gangguan ganda, hambatan internal mengurangi transfer air menuju tangki 2 dan hambatan keluaran menyebabkan akumulasi air. Kedua fenomena ditumpangtindihkan dengan perubahan debit pompa. Pada grafik GNUplot, kondisi awal berada pada $h_1\approx0,136$ m dan $h_2\approx0,087$ m dengan ketiga debit 6 L/min. Setelah restriksi pada 120 s, debit antartangki turun dari sekitar 7,2 menjadi 4,3 L/min dan debit keluar dari sekitar 6,6 menjadi 4,0 L/min. Setelah masukan diturunkan pada 210 s, debit mendekati 5,4 L/min; pada 360 s level mendekati 0,297 dan 0,188 m. Level maksimum seluruh skenario adalah 0,3087 m, di bawah batas sensor virtual 0,8 m. Residu maksimum neraca massa global sebesar $5,69\times10^{-16}$ m$^3$ menunjukkan konsistensi konservasi internal solver, bukan bukti akurasi fisik.
+\subsection{Estimasi rasio konduktansi}
+\begin{figure}[!t]\centering\plotfig{estimator}\caption{Estimasi dua rasio untuk jendela 30 s, ambang 0,8, dan rasio gangguan ganda sebenarnya.}\end{figure}
+\begin{figure}[!t]\centering\plotfig{rmse}\caption{Pengaruh panjang jendela pada RMSE rata-rata gangguan ganda (50 realisasi).}\end{figure}
+\begin{table}[!t]\caption{Kinerja pascatransien untuk jendela 30 s}\centering
+\begin{tabular}{lrrrr}\toprule Kondisi&RMSE $\alpha$&RMSE $\beta$&Akurasi&Delay\\\midrule
+Normal&0,0172&0,0248&100\%&--\\
+Antartangki&0,0104&0,0269&100\%&15 s\\
+Keluaran&0,0194&0,0187&100\%&16 s\\
+Ganda&0,0115&0,0195&100\%&16 s\\\bottomrule\end{tabular}\end{table}
+\begin{table}[!t]\caption{Sensitivitas jendela pada gangguan ganda}\centering
+\begin{tabular}{rrrr}\toprule $W$ (s)&RMSE $\alpha$&RMSE $\beta$&Akurasi\\\midrule
+1&0,3423&0,5810&55,44\%\\
+10&0,0341&0,0584&99,97\%\\
+30&0,0115&0,0195&100\%\\
+60&0,0058&0,0101&100\%\\\bottomrule\end{tabular}\end{table}
+Grafik GNUplot memperlihatkan estimasi di sekitar 1 pada kondisi nominal, turun melintasi ambang 0,8 sekitar 135 s, dan berfluktuasi sekitar 0,6 setelah 150 s. Penurunan yang bertahap berasal dari jendela integral, bukan dari penerapan restriksi yang bertahap. Hasil pada Tabel III menunjukkan pemisahan kelas untuk kondisi yang diuji. Matriks konfusi pascatransien memiliki 9050 sampel benar per kelas dan nol salah klasifikasi untuk jendela 30 s, total 36200 keputusan yang saling berkorelasi secara temporal. Alarm palsu pada interval nominal yang diuji adalah 0\% untuk seluruh kondisi. Angka ini tidak dapat digeneralisasi untuk gangguan kecil, bias sensor, atau kondisi operasi lain.
+
+Pada Tabel IV, RMSE gangguan ganda untuk $W=30$ s turun sekitar 96,6\% pada kedua rasio dibanding $W=1$ s. Selisih dua pembacaan level pada interval pendek memperbesar efek noise relatif terhadap perubahan volume; jendela lebih panjang menurunkan efek tersebut. Jendela 60 s menghasilkan RMSE lebih rendah daripada 30 s pada contoh ini, tetapi memerlukan 60 s data awal. Jendela 30 s dipilih sebagai kompromi desain, bukan optimum universal. Hasil mendukung hipotesis pengurangan noise dalam batas simulasi.
+\subsection{Implementasi instrumentasi virtual Wokwi}
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.60\columnwidth]{figures/circuit.png}
+\caption{Rangkaian Arduino Uno dengan tiga potensiometer virtual pada Wokwi; masukan A0, A1, dan A2 mewakili dua level dan debit masuk.}
+\label{fig:wiring}
+\end{figure}
+Rangkaian Wokwi (Gambar~\ref{fig:wiring}) menggunakan LED internal sebagai indikator gangguan. Serial Monitor (Gambar~\ref{fig:serial}) mencatat kelas 0 pada 50--52 s dan kelas 3 pada 144--146 s serta 162--164 s. Tabel~\ref{tab:samples} merangkum tiga sampel per interval. Estimator masih mengalami transien pada 144--146 s karena jendelanya memuat data sebelum gangguan. Pada 162--164 s, estimasi mendekati target 0,60 meskipun level belum mencapai keadaan tunak.
+\begin{table}[!t]
+\caption{Ringkasan sampel aktual Serial Monitor Wokwi}\label{tab:samples}\centering
+\begin{tabular}{lrrr}\toprule Interval (s)&Rerata $\hat\alpha$&Rerata $\hat\beta$&Kelas\\\midrule
+50--52&0,997750&1,002072&0\\
+75--77&1,012460&1,021837&0\\
+144--146&0,659068&0,662660&3\\
+162--164&0,585432&0,611655&3\\\bottomrule\end{tabular}
+\end{table}
+\begin{figure*}[!t]
+\centering
+\begin{minipage}[t]{0.325\textwidth}\centering\includegraphics[width=\linewidth]{figures/serial_normal.png}\\[-1pt]{\footnotesize (a) Normal, 50--52 s}\end{minipage}\hfill
+\begin{minipage}[t]{0.325\textwidth}\centering\includegraphics[width=\linewidth]{figures/serial_transient.png}\\[-1pt]{\footnotesize (b) Transien, 144--146 s}\end{minipage}\hfill
+\begin{minipage}[t]{0.325\textwidth}\centering\includegraphics[width=\linewidth]{figures/serial_blocked.png}\\[-1pt]{\footnotesize (c) Pascatransien, 162--164 s}\end{minipage}
+\caption{Dokumentasi aktual Serial Monitor Wokwi pada tiga interval. Setiap catatan menampilkan waktu, level, debit, estimasi rasio, dan kelas. Baris paling atas pada setiap cuplikan adalah bagian dari sampel sebelumnya.}
+\label{fig:serial}
+\end{figure*}
+\begin{figure*}[!t]
+\centering
+\begin{minipage}[t]{0.485\textwidth}\centering\includegraphics[width=\linewidth]{figures/plot50.png}\\[-1pt]{\footnotesize (a) $t=50$ s: normal}\end{minipage}\hfill
+\begin{minipage}[t]{0.485\textwidth}\centering\includegraphics[width=\linewidth]{figures/plot135.png}\\[-1pt]{\footnotesize (b) $t=135$ s: transisi}\end{minipage}\\[5pt]
+\begin{minipage}[t]{0.485\textwidth}\centering\includegraphics[width=\linewidth]{figures/plot180.png}\\[-1pt]{\footnotesize (c) $t=180$ s: pascatransien}\end{minipage}\hfill
+\begin{minipage}[t]{0.485\textwidth}\centering\includegraphics[width=\linewidth]{figures/plot360.png}\\[-1pt]{\footnotesize (d) $t=360$ s: akhir simulasi}\end{minipage}
+\caption{Cuplikan aktual Serial Plotter Wokwi pada empat waktu pengamatan. Dua garis hijau dan jingga menunjukkan pasangan estimasi $\hat\alpha$ dan $\hat\beta$, garis magenta adalah ambang 0,8. Area plot dipotong dari tangkapan layar asli untuk keterbacaan; tiap panel hanya memperlihatkan sampel terbaru dengan skala otomatis yang berbeda, bukan rentang waktu penuh.}
+\label{fig:plotter}
+\end{figure*}
+Gambar~\ref{fig:plotter} konsisten dengan GNUplot: estimasi di atas ambang pada 50 s, turun menuju ambang pada 135 s, dan berada di bawah ambang pada 180 dan 360 s. LED indikator terlihat menyala pada tangkapan layar akhir. Plotter hanya menjadi bukti visual; validasi kuantitatif memakai data serial, bukan koordinat piksel.
+\subsection{Validasi numerik Python--Arduino Wokwi}
+Berdasarkan keluaran program \texttt{validate\_wokwi.py} yang dilaporkan penulis, seluruh 361 indeks replay berhasil dibaca. Sebanyak 331 pasangan numerik valid (30--360 s) dibandingkan, dengan nol ketidaksesuaian status validitas. Tabel~\ref{tab:validation} menyajikan hasil aktual keluaran terminal validasi. Kesesuaian kelas adalah 361/361 atau 100\%, termasuk 30 catatan inisialisasi; dengan demikian seluruh 331 kelas pada sampel valid juga cocok. Selisih maksimum kurang dari $10^{-6}$ untuk kedua rasio, konsisten dengan pembulatan serial enam desimal dan presisi aritmetika. Hasil ini menguatkan verifikasi host C++ awal dan menunjukkan konsistensi firmware dalam emulator untuk skenario replay gangguan ganda. Angka agregat ditranskripsikan dari tangkapan layar terminal; log mentah lengkap dan CSV pembanding aktual belum diserahkan untuk audit ulang independen.
+\begin{table}[!t]
+\caption{Validasi numerik Wokwi terhadap Python (331 pasangan valid)}\label{tab:validation}\centering
+\begin{tabular}{lrr}\toprule Metrik&$\hat\alpha$&$\hat\beta$\\\midrule
+MAE&$2,71061934\times10^{-7}$&$2,6529003\times10^{-7}$\\
+RMSE&$3,15569301\times10^{-7}$&$3,19462975\times10^{-7}$\\
+Galat maksimum&$7,598\times10^{-7}$&$9,019\times10^{-7}$\\\bottomrule\end{tabular}
+\end{table}
+\subsection{Keterbatasan}
+Python mengevaluasi empat skenario dan 200 realisasi noise; Wokwi hanya memverifikasi satu dataset gangguan ganda yang sama. Kesesuaian numerik tidak membuktikan akurasi alat fisik, kalibrasi ADC atau generalisasi. Model tidak mencakup bias sensor, ketidakpastian geometri, variasi viskositas, kebocoran, transien hidraulik cepat atau restriksi kecil. Parameter estimator sama dengan plant. Pengujian eksperimen dan ketidakpastian parameter diperlukan. Kebaruan terhadap seluruh literatur belum terbukti; kontribusi saat ini adalah demonstrasi komputasional dan verifikasi virtual.
+\section{Kesimpulan}
+Model nonlinear dua tangki menggabungkan Bernoulli, tekanan hidrostatik, dan konservasi massa. Dua estimator integral dapat membedakan lokasi penurunan konduktansi efektif 40\% dalam empat skenario yang diuji. Jendela 30 s menghasilkan akurasi klasifikasi pascatransien 100\% pada 36.200 keputusan simulasi, RMSE gangguan ganda 0,0115 dan 0,0195, dan median delay 15--16 s pada kondisi gangguan. Arduino Uno di Wokwi menghasilkan respons yang konsisten dengan Python pada 361 sampel replay, dengan RMSE lintas implementasi sekitar $3,2\times10^{-7}$ pada 331 pasangan valid dan kesesuaian kelas 100\% termasuk inisialisasi. Keempat grafik GNUplot dan dokumentasi Wokwi mendukung interpretasi dinamika dan diagnosis. Hasil terbatas pada kondisi simulasi dan tidak menggantikan pengujian fisik.
+\section*{Ucapan Terima Kasih}
+Penulis menyampaikan terima kasih kepada Ahmad Radhy, S.Si., M.Si., selaku dosen pengampu, serta Departemen Teknik Instrumentasi, Institut Teknologi Sepuluh Nopember, atas dukungan lingkungan pembelajaran dalam penyusunan studi ini.
+\section*{Ketersediaan Data}
+Paket pendamping memuat kode Python, data simulasi CSV, firmware Arduino, skrip GNUplot, empat PDF GNUplot asli, program validasi dan tangkapan layar Wokwi serta terminal. Log mentah 361 sampel dan CSV hasil validasi lengkap belum disertakan; angka agregat didasarkan pada keluaran terminal yang diberikan penulis. Tidak ada data laboratorium fisik.
+\begin{thebibliography}{00}
+\bibitem{review} P. Olejnik and J. Awrejcewicz, ``Intelligent mechatronics in the measurement, identification, and control of water level systems: A review and experiment,'' \emph{Machines}, vol. 10, no. 10, art. 960, 2022, doi: 10.3390/machines10100960.
+\bibitem{benchmark} H. Workneh and I. Raptis, ``A comprehensive experimental liquid-level control system for advancing fault diagnosis research innovation: Data, models, and procedures,'' \emph{Advanced Control for Applications}, vol. 7, no. 2, 2025, doi: 10.1002/adc2.70011.
+\bibitem{flat} R. Rammal, T.-B. Airimitoaie, P. Melchior, and F. Cazaurang, ``Nonlinear three-tank system fault detection and isolation using differential flatness,'' \emph{IFAC Journal of Systems and Control}, vol. 21, art. 100197, 2022, doi: 10.1016/j.ifacsc.2022.100197.
+\bibitem{arduino} Arduino, ``Arduino API,'' [Online]. Available: \url{https://docs.arduino.cc/learn/programming/reference}
+\bibitem{wokwi} Wokwi, ``Potentiometer reference,'' [Online]. Available: \url{https://docs.wokwi.com/parts/wokwi-potentiometer}
+\bibitem{scipy} SciPy, ``solve\_ivp,'' [Online]. Available: \url{https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html}
+\bibitem{gnuplot} Gnuplot, ``Official documentation,'' [Online]. Available: \url{https://www.gnuplot.info/documentation.html}
+\end{thebibliography}
+\end{document}

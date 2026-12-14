@@ -1,30 +1,20 @@
-# Applied Physics — Fluid Mechanics
+# Revisi IEEE — Diagnosis penyumbatan ganda dua tangki
 
-Diagnosis Penyumbatan Ganda pada Sistem Dua Tangki Terhubung Menggunakan Estimator Neraca Massa Integral dan Instrumentasi Virtual Arduino.
-
-Studi simulasi Python RK45, Arduino Wokwi, GNUplot, dan validasi numerik. Tidak ada pengujian perangkat fisik. Gambar rancangan hardware tidak disertakan.
+## Naskah
+- `main.tex`: IEEEtran, bahasa Indonesia. Kompilasi pdfLaTeX (dua kali) atau unggah ZIP ke Overleaf dan pilih `main.tex` sebagai main document.
+- `figures/`: empat PDF GNUplot yang diberikan penulis, gambar rangkaian Wokwi, tiga cuplikan Serial Monitor, empat cuplikan Serial Plotter. Tidak ada grafik Matplotlib dalam naskah.
+- `evidence/`: tangkapan layar Wokwi asli, terminal Python, dan terminal validasi. Panel plot pada paper dipotong dari tangkapan layar tersebut; tidak digambar ulang.
 
 ## Reproduksi
+1. Jalankan `python -m pip install numpy scipy` lalu `python simulation.py` dari folder utama. Data sintetis menggunakan seed yang tetap. Script ini juga membuat ulang `arduino/replay.h`.
+2. Jalankan `gnuplot plots.gp` dari folder utama. Empat PDF yang disertakan saat ini adalah file GNUplot aktual yang dikirim penulis.
+3. Untuk Wokwi, gunakan pasangan file `arduino/monitor/sketch.ino` dan `arduino/monitor/diagram.json` untuk log serial; gunakan pasangan file di `arduino/plotter/` untuk grafik. Keduanya menggunakan dataset replay yang sama, bukan potensiometer sebagai sumber data saat replay. Folder `arduino/` juga berisi versi sumber multi-file untuk uji host/reproduksi.
+4. Simpan log serial aktual sebagai `wokwi_log.txt` pada folder utama, kemudian jalankan `python validate_wokwi.py`. Hasil lengkap akan tersimpan di `data/wokwi_comparison.csv`.
 
-Jalankan dari folder utama:
-
-```sh
-python -m pip install -r requirements.txt
-python simulation.py
-gnuplot plots.gp
-```
-
-`simulation.py` menghasilkan CSV referensi dan `arduino/replay.h`. GNUplot menulis empat PDF di `figures/`.
-
-- Untuk Serial Monitor Wokwi, salin pasangan `arduino/monitor/sketch.ino` dan `arduino/monitor/diagram.json` ke proyek Arduino Uno.
-- Untuk Serial Plotter, gunakan pasangan di `arduino/plotter/`.
-- Simpan log aktual Serial Monitor sebagai `wokwi_log.txt`, kemudian jalankan `python validate_wokwi.py`.
-- Uji host C++ tersedia melalui `host_test.cpp` dan `check_host.py`; hasil host dapat dibuat dengan compiler C++ dan dialihkan ke `data/host_results.csv`.
-
-## Hasil
-
-Empat skenario, 50 realisasi noise per skenario. Akurasi klasifikasi Python pascatransien 100% pada 36.200 sampel simulasi. Output terminal validasi Wokwi yang dilaporkan penulis menunjukkan 361/361 sampel, 331 pasangan numerik valid, RMSE alpha 3.15569301e-7 dan beta 3.19462975e-7, serta kesesuaian kelas 100% termasuk inisialisasi. Log mentah lengkap belum tersedia untuk audit ulang. Hasil adalah validasi numerik, bukan validasi pengukuran fisik.
-
-## Status unggahan
-
-Kode Python, skrip GNUplot, firmware Arduino (termasuk 361 sampel replay), dua mode Wokwi dan ringkasan numerik telah dimasukkan. PDF paper final, `main.tex`, CSV lengkap, empat grafik GNUplot asli, dan dokumentasi Wokwi masih perlu diunggah dari paket lengkap repository. Jangan sertakan gambar rancangan hardware.
+## Status bukti
+- Simulasi Python: data referensi CSV asli, tangkapan layar terminal penulis.
+- GNUplot: empat PDF aktual kiriman penulis.
+- Wokwi: tangkapan layar aktual dan hasil terminal validasi 361/361 sampel, 331 pasangan valid, 100% kesesuaian kelas termasuk inisialisasi.
+- `Validasi_12_Sampel_Wokwi.csv` adalah perbandingan awal berdasarkan 12 sampel yang terlihat pada tangkapan layar, bukan log lengkap.
+- Log mentah `wokwi_log.txt` serta `data/wokwi_comparison.csv` dari komputer penulis belum diterima. Metrik lengkap yang dilaporkan dalam paper berasal dari tangkapan layar terminal validasi, tidak dihitung ulang dari log mentah. Tidak ada data eksperimen fisik.
+- Referensi dan struktur teori dipertahankan dari naskah awal. Naskah ini merupakan studi simulasi dalam format IEEE, bukan jaminan penerimaan publikasi.
