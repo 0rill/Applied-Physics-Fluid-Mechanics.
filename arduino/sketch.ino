@@ -13,7 +13,8 @@ void loop(){
  else{x=analogRead(A0);y=analogRead(A1);u=analogRead(A2);}
  Estimate e=estimator.push(x,y,u);
  digitalWrite(LED_BUILTIN,e.label>0?HIGH:LOW);
- Serial.print("h1_m:");Serial.print(x*.8f/1023.f,5);
+ Serial.print("t_s:");Serial.print(sampleIndex);
+ Serial.print("\th1_m:");Serial.print(x*.8f/1023.f,5);
  Serial.print("\th2_m:");Serial.print(y*.8f/1023.f,5);
  Serial.print("\tqin_Lmin:");Serial.print(u*.00025f/1023.f*60000.f,4);
  Serial.print("\talpha:");Serial.print(e.a,6);
