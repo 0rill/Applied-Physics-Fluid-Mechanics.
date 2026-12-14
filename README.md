@@ -15,7 +15,7 @@
 - Simulasi Python: data referensi CSV asli, tangkapan layar terminal penulis.
 - GNUplot: empat PDF aktual kiriman penulis.
 - Wokwi: tangkapan layar aktual dan hasil terminal validasi 361/361 sampel, 331 pasangan valid, 100% kesesuaian kelas termasuk inisialisasi.
-- `Validasi_12_Sampel_Wokwi.csv` adalah perbandingan awal berdasarkan 12 sampel yang terlihat pada tangkapan layar, bukan log lengkap.
+- `data/wokwi_comparison_parsial.csv` adalah perbandingan awal berdasarkan 12 sampel yang terlihat pada tangkapan layar, bukan log lengkap.
 - Log mentah `wokwi_log.txt` serta `data/wokwi_comparison.csv` dari komputer penulis belum diterima. Metrik lengkap yang dilaporkan dalam paper berasal dari tangkapan layar terminal validasi, tidak dihitung ulang dari log mentah. Tidak ada data eksperimen fisik.
 - Referensi dan struktur teori dipertahankan dari naskah awal. Naskah ini merupakan studi simulasi dalam format IEEE, bukan jaminan penerimaan publikasi.
 
@@ -31,6 +31,6 @@ Jangan mengganti log Wokwi dengan data Python atau keluaran uji host. Salin kedu
 ### Bukti validasi parsial yang tersedia
 
 - `wokwi_log_parsial.txt`: 12 rekaman yang ditranskripsikan dari tangkapan layar Serial Monitor Wokwi.
-- `data/wokwi_comparison_parsial.csv`: hasil perbandingan 12 rekaman tersebut terhadap referensi Python; identik dengan `Validasi_12_Sampel_Wokwi.csv`.
+- `data/wokwi_comparison_parsial.csv`: hasil perbandingan 12 rekaman tersebut terhadap referensi Python.
 
 Kedua berkas merupakan bukti parsial (12/361 sampel, 12/331 pasangan numerik valid), bukan pengganti log asli lengkap. Untuk memeriksa log parsial tanpa menimpa data repository, gunakan `python validate_wokwi.py wokwi_log_parsial.txt` pada salinan lokal dan ingat bahwa validator menamai keluarannya `data/wokwi_comparison.csv` meskipun input parsial. Jangan menyajikan keluaran parsial sebagai validasi lengkap.
