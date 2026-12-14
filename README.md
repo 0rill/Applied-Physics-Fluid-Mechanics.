@@ -18,3 +18,12 @@
 - `Validasi_12_Sampel_Wokwi.csv` adalah perbandingan awal berdasarkan 12 sampel yang terlihat pada tangkapan layar, bukan log lengkap.
 - Log mentah `wokwi_log.txt` serta `data/wokwi_comparison.csv` dari komputer penulis belum diterima. Metrik lengkap yang dilaporkan dalam paper berasal dari tangkapan layar terminal validasi, tidak dihitung ulang dari log mentah. Tidak ada data eksperimen fisik.
 - Referensi dan struktur teori dipertahankan dari naskah awal. Naskah ini merupakan studi simulasi dalam format IEEE, bukan jaminan penerimaan publikasi.
+
+## Melengkapi arsip validasi Wokwi
+
+`data/wokwi_validation_reported.csv` memuat transkripsi ringkasan statistik pada `evidence/validation_terminal.png`, bukan hasil penghitungan ulang ataupun data per sampel. Firmware utama `arduino/sketch.ino` juga mencetak `t_s` agar format log kompatibel dengan validator. Dua berkas asli masih diperlukan:
+
+- `wokwi_log.txt` (folder utama): log aktual dari Wokwi, sampel 0–360.
+- `data/wokwi_comparison.csv`: keluaran `python validate_wokwi.py` dari log tersebut dan `data/replay_adc.csv`.
+
+Jangan mengganti log Wokwi dengan data Python atau keluaran uji host. Salin kedua file dari komputer penulis jika sudah ada; jika belum, jalankan kembali mode Serial Monitor, simpan log, dan jalankan validator. Periksa cakupan 361/361, 331 pasangan valid dan kesesuaian kelas sebelum commit.
