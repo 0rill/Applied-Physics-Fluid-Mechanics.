@@ -27,3 +27,10 @@
 - `data/wokwi_comparison.csv`: keluaran `python validate_wokwi.py` dari log tersebut dan `data/replay_adc.csv`.
 
 Jangan mengganti log Wokwi dengan data Python atau keluaran uji host. Salin kedua file dari komputer penulis jika sudah ada; jika belum, jalankan kembali mode Serial Monitor, simpan log, dan jalankan validator. Periksa cakupan 361/361, 331 pasangan valid dan kesesuaian kelas sebelum commit.
+
+### Bukti validasi parsial yang tersedia
+
+- `wokwi_log_parsial.txt`: 12 rekaman yang ditranskripsikan dari tangkapan layar Serial Monitor Wokwi.
+- `data/wokwi_comparison_parsial.csv`: hasil perbandingan 12 rekaman tersebut terhadap referensi Python; identik dengan `Validasi_12_Sampel_Wokwi.csv`.
+
+Kedua berkas merupakan bukti parsial (12/361 sampel, 12/331 pasangan numerik valid), bukan pengganti log asli lengkap. Untuk memeriksa log parsial tanpa menimpa data repository, gunakan `python validate_wokwi.py wokwi_log_parsial.txt` pada salinan lokal dan ingat bahwa validator menamai keluarannya `data/wokwi_comparison.csv` meskipun input parsial. Jangan menyajikan keluaran parsial sebagai validasi lengkap.
