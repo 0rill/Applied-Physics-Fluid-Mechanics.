@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "author": "Fluid mechanics simulation",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "wokwi-arduino-uno",
+      "id": "uno",
+      "top": 100,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "p0",
+      "top": -60,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "p1",
+      "top": -60,
+      "left": 115,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "p2",
+      "top": -60,
+      "left": 230,
+      "attrs": {}
+    }
+  ],
+  "connections": [
+    [
+      "p0:SIG",
+      "uno:A0",
+      "green",
+      []
+    ],
+    [
+      "p0:VCC",
+      "uno:5V",
+      "red",
+      []
+    ],
+    [
+      "p0:GND",
+      "uno:GND.1",
+      "black",
+      []
+    ],
+    [
+      "p1:SIG",
+      "uno:A1",
+      "green",
+      []
+    ],
+    [
+      "p1:VCC",
+      "uno:5V",
+      "red",
+      []
+    ],
+    [
+      "p1:GND",
+      "uno:GND.1",
+      "black",
+      []
+    ],
+    [
+      "p2:SIG",
+      "uno:A2",
+      "green",
+      []
+    ],
+    [
+      "p2:VCC",
+      "uno:5V",
+      "red",
+      []
+    ],
+    [
+      "p2:GND",
+      "uno:GND.1",
+      "black",
+      []
+    ]
+  ]
+}
